@@ -267,3 +267,27 @@ test('Security: enforces guest/patient snapshot privacy boundaries and rejects i
   );
   assert.equal(badChannel.statusCode, 400);
 });
+
+test('Vercel serverless URL normalizer restores rewritten /api/* paths safely', async () => {
+  const { normalizeVercelApiUrl } = await import('./vercelEntry.ts');
+  assert.equal(
+    normalizeVercelApiUrl('/api/index?__vc_path=clinic/state'),
+    '/api/clinic/state'
+  );
+  assert.equal(
+    normalizeVercelApiUrl('/api/index?__vc_path=prescriptions/RX-200&view=print'),
+    '/api/prescriptions/RX-200?view=print'
+  );
+  assert.equal(
+    normalizeVercelApiUrl('/api/index', '/api/health'),
+    '/api/health'
+  );
+  assert.equal(
+    normalizeVercelApiUrl('/api/clinic/state?tab=1'),
+    '/api/clinic/state?tab=1'
+  );
+  assert.equal(
+    normalizeVercelApiUrl('/api/index?__vc_path=../../etc/passwd'),
+    '/api/__invalid__'
+  );
+});
