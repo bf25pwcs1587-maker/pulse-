@@ -1,0 +1,6 @@
+{
+  "name": "ClinicSync SE Monographs",
+  "description": "Software Architecture, Design Patterns (Assignment 2) and Testing Strategy & Stage-wise Plan (Assignment 3) interactive engineering report studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
