@@ -1,5 +1,5 @@
-import { AppointmentStatus, UserRole } from './clinicRules.ts';
-import { DispatchReceipt, PaymentReceipt } from './patterns.ts';
+import type { AppointmentStatus, UserRole } from './clinicRules.ts';
+import type { DispatchReceipt, PaymentReceipt } from './patterns.ts';
 import { hashPassword } from './security.ts';
 
 export interface DoctorRecord {

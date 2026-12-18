@@ -1,34 +1,33 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import {
-  AppointmentStatus,
   CLINIC_RULES,
-  UserRole,
   checkPrescriptionAllergy,
   scoreTriageVitals,
   validateSlotBookingInput,
 } from './clinicRules.ts';
+import type { AppointmentStatus, UserRole } from './clinicRules.ts';
 import {
   AppointmentContext,
   BillingContext,
   InvalidTransitionError,
-  NotificationChannel,
   NotificationDispatcherFactory,
-  PaymentMethod,
   resolvePaymentAdapter,
 } from './patterns.ts';
+import type { NotificationChannel, PaymentMethod } from './patterns.ts';
 import {
   hashPassword,
   sanitizeCsvCell,
   signSessionToken,
   verifyPassword,
 } from './security.ts';
-import {
+import { createInitialSeedState } from './seedData.ts';
+import type {
   AppointmentRecord,
   ClinicStoreState,
   PrescriptionRecord,
-  createInitialSeedState,
 } from './seedData.ts';
 
 export interface RepositoryOptions {
@@ -50,7 +49,12 @@ export class ClinicRepository {
     if (options.persistPath === null) {
       this.persistPath = null;
     } else {
-      const baseDir = path.resolve(process.cwd(), '.data');
+      const isServerless = Boolean(
+        process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NOW_REGION
+      );
+      const baseDir = isServerless
+        ? path.join(os.tmpdir(), 'pulsecare-opd-data')
+        : path.resolve(process.cwd(), '.data');
       const target = options.persistPath
         ? path.resolve(baseDir, options.persistPath)
         : path.resolve(baseDir, 'clinicsync-store.json');
@@ -82,16 +86,20 @@ export class ClinicRepository {
 
   private saveToDisk(stateToSave: ClinicStoreState = this.state) {
     if (!this.persistPath) return;
-    const dir = path.dirname(this.persistPath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    try {
+      const dir = path.dirname(this.persistPath);
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+      }
+      const tmpPath = `${this.persistPath}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+      fs.writeFileSync(tmpPath, JSON.stringify(stateToSave, null, 2), {
+        encoding: 'utf8',
+        mode: 0o600,
+      });
+      fs.renameSync(tmpPath, this.persistPath);
+    } catch {
+      // Keep running in-memory if filesystem is read-only (e.g., restricted serverless sandbox)
     }
-    const tmpPath = `${this.persistPath}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-    fs.writeFileSync(tmpPath, JSON.stringify(stateToSave, null, 2), {
-      encoding: 'utf8',
-      mode: 0o600,
-    });
-    fs.renameSync(tmpPath, this.persistPath);
   }
 
   reset(actor = 'Admin') {

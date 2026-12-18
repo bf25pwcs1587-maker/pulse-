@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { UserRole } from './clinicRules.ts';
+import type { UserRole } from './clinicRules.ts';
 
 const EPHEMERAL_FALLBACK_SECRET = crypto.randomBytes(32);
 

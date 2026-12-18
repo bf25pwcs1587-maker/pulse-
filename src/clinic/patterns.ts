@@ -1,4 +1,5 @@
-import { AppointmentStatus, CLINIC_RULES } from './clinicRules.ts';
+import { CLINIC_RULES } from './clinicRules.ts';
+import type { AppointmentStatus } from './clinicRules.ts';
 
 // 1. CREATIONAL: Factory Method — NotificationDispatcherFactory
 export type NotificationChannel = 'SMS' | 'EMAIL' | 'IN_APP';

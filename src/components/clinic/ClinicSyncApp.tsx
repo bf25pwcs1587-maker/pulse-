@@ -145,7 +145,12 @@ export function ClinicSyncApp({
           headers.Authorization = `Bearer ${token}`;
         }
         const res = await fetch('/api/clinic/state', { headers });
-        if (!res.ok) throw new Error(`Failed to load ${projectName} clinic data.`);
+        const contentType = res.headers.get('content-type') ?? '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          throw new Error(
+            `Failed to load ${projectName} clinic data (HTTP ${res.status}). Ensure API routes (/api/clinic/state) are active.`
+          );
+        }
         const data = (await res.json()) as ClinicSnapshot;
         setSnapshot(data);
         setLoadError('');
